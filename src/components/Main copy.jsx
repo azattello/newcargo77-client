@@ -330,7 +330,7 @@ const Main = () => {
                          <p>
                          {filials.map((filial) => (
                             <div className="filial-el filial-el-client" key={filial.filial._id}>
-                                    <p><b>{'- ' + filial.filial.filialText}</b>  Адрес: {filial.filial.filialAddress}</p>
+                                    <p><b>{'- ' + (filial.filial.filialName ? filial.filial.filialName : filial.filial.filialText)}</b>  Адрес: {filial.filial.filialAddress}</p>
                             </div>
 
                             ))}

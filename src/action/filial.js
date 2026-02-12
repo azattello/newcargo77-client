@@ -2,11 +2,12 @@ import axios from 'axios';
 import config from '../config';
 
 let configUrl = config.apiUrl;
-export const addFilial = async (filialId, filialText, userPhone, filialAddress) => {
+export const addFilial = async (filialId, filialText, userPhone, filialAddress, filialName = '') => {
   try {
     // Отправляем POST запрос на сервер для добавления нового филиала
     const response = await axios.post(`${configUrl}/api/filial/addFilial`, {
       filialText,
+      filialName,
       userPhone,
       filialId,
       filialAddress

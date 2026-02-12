@@ -1,6 +1,6 @@
 // config.js
 const config = {
-    // apiUrl: 'http://172.20.10.2:3001',
+    // apiUrl: 'http://172.20.10.3:3001',
     apiUrl: 'https://cargo77.kz:3001',
     
     nameCargo: 'cargo77',

@@ -9,7 +9,7 @@ import Archive from './Archive';
 
 export default function MainBookmarks({ initialTab = null }) {
   const ADDED_LABEL = 'Добавлен в базу';
-  const [active, setActive] = useState(initialTab || ADDED_LABEL);
+  const [active, setActive] = useState(initialTab || 'Все');
   const [openTrack, setOpenTrack] = useState(null);
   const [bookmarks, setBookmarks] = useState([]);
   const [notFound, setNotFound] = useState([]);
@@ -260,10 +260,10 @@ export default function MainBookmarks({ initialTab = null }) {
     total: totalCount || Object.values(statusCountsFromServer).reduce((a, b) => a + (b || 0), 0)
   };
 
-  // Формируем табы: "Добавлен в базу" сначала, затем статусы с сервера, затем доп. статусы, "Все", и в конце "Архив"
+  // Формируем табы: "Все" в начале, затем "Добавлен в базу", затем статусы с сервера, затем доп. статусы, и в конце "Архив"
   const serverStatusTexts = (statuses || []).map(s => s.statusText);
   const extraStatusTexts = Object.keys(statusCounts).filter(s => s !== 'total' && s !== ADDED_LABEL && s !== 'Архив' && !serverStatusTexts.includes(s));
-  const statusTabs = [ADDED_LABEL, ...serverStatusTexts, ...extraStatusTexts, 'Все', 'Архив'];
+  const statusTabs = ['Все', ADDED_LABEL, ...serverStatusTexts, ...extraStatusTexts, 'Архив'];
 
   // Формируем отфильтрованный / сгруппированный список для рендера
   let filtered = [];

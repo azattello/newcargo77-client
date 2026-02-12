@@ -8,6 +8,7 @@ import { openConfirm } from '../Confirm';
 
 const FilialList = () => {
     const [filialText, setFilialText] = useState('');
+    const [filialName, setFilialName] = useState('');
     const [filialId, setFilialId] = useState('');
     const [filialAddress, setFilialAddress] = useState('');
     const [userPhone, setUserPhone] = useState('');
@@ -30,22 +31,23 @@ const FilialList = () => {
       try {
           if (editMode) {
               // Обновление филиала
-              
               await axios.put(`${config.apiUrl}/api/filial/updateFilial/${editingFilialId}`, {
                   filialText,
+                  filialName,
                   userPhone,
                   filialId,
                   filialAddress
               });
-              alert('Филиал успешно обновлен');
+              showToast('Филиал успешно обновлен', 'success');
           } else {
               // Добавление нового филиала
-              await addFilial(filialId, filialText, userPhone, filialAddress);
-              alert('Новый филиал успешно добавлен');
+              await addFilial(filialId, filialText, userPhone, filialAddress, filialName);
+              showToast('Новый филиал успешно добавлен', 'success');
           }
   
           // Очищаем поля и обновляем список филиалов
           setFilialText('');
+          setFilialName('');
           setUserPhone('');
           setFilialId('');
           setFilialAddress('');
@@ -54,17 +56,18 @@ const FilialList = () => {
           fetchFilials();
       } catch (error) {
           console.error('Ошибка при добавлении/редактировании филиала:', error);
-          // Вывод сообщения об ошибке через alert
+          // Вывод сообщения об ошибке через toast
           if (error.response && error.response.data && error.response.data.message) {
-              alert(`Ошибка: ${error.response.data.message}`);
+              showToast(`Ошибка: ${error.response.data.message}`, 'error');
           } else {
-              alert('Произошла ошибка при добавлении/редактировании филиала');
+              showToast('Произошла ошибка при добавлении/редактировании филиала', 'error');
           }
       }
   };
 
     const handleEdit = (filial) => {
         setFilialText(filial.filial.filialText);
+        setFilialName(filial.filial.filialName || '');
         setUserPhone(filial.filial.userPhone);
         setFilialId(filial.filial.filialId);
         setFilialAddress(filial.filial.filialAddress);
@@ -107,6 +110,13 @@ const FilialList = () => {
                 <input
                     className="input-filialAdd"
                     type="text"
+                    value={filialName}
+                    onChange={(e) => setFilialName(e.target.value)}
+                    placeholder="Введите отображаемое имя филиала (экран регистрации)"
+                />
+                <input
+                    className="input-filialAdd"
+                    type="text"
                     value={userPhone}
                     onChange={(e) => setUserPhone(e.target.value)}
                     placeholder="Введите номер телефона пользователя"
@@ -133,8 +143,8 @@ const FilialList = () => {
             <ul>
                 {filials.map((filial) => (
                     <div className="filial-el" key={filial.filial._id}>
-                        <p>Название филиала: {filial.filial.filialText} <br /> Номер телефона: {filial.filial.userPhone} <br /> Адрес филиала: {filial.filial.filialAddress} <br /> ID филиала: {filial.filial.filialId}</p>        
-                        <div class="filial-buttons">
+                        <p>Название филиала: {filial.filial.filialText} <br /> Отображаемое имя: {filial.filial.filialName || '(не указано)'} <br /> Номер телефона: {filial.filial.userPhone} <br /> Адрес филиала: {filial.filial.filialAddress} <br /> ID филиала: {filial.filial.filialId}</p>        
+                        <div className="filial-buttons">
                           <button className="filial-button edit" onClick={() => handleEdit(filial)}>Редактировать</button>
                           <button className="filial-button delete" onClick={() => handleDelete(filial.filial._id)}>Удалить</button>
                         </div>

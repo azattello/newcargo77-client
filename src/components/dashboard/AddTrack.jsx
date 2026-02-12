@@ -189,7 +189,7 @@ const AddTrack = () => {
                             
                         {role === 'filial' && filial && filial.filialText &&
                             <div key={filial._id} className="status-el status-pop " onClick={() => handleStatusClick(filial._id, filial.filialText)} >
-                                <p>{filial.filialText}</p>
+                                <p>{filial.filialName ? filial.filialName : filial.filialText}</p>
                             </div>
                         }
                         <div className="statuses">

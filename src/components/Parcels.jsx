@@ -13,6 +13,7 @@ const Parcels = () => {
     const [isOpen, setIsOpen] = useState(false);
     const [newParcel, setNewParcel] = useState({ code: "", name: "" });
     const [searchParams] = useSearchParams();
+    const [trackError, setTrackError] = useState(""); // Состояние для ошибки трек номера
 
     const currentUser = useSelector(state => state.user.currentUser);
     const userId = currentUser?.id;
@@ -20,8 +21,54 @@ const Parcels = () => {
     // Получаем параметр tab из query string
     const initialTab = searchParams.get('tab');
 
+    // Валидация трек номера: без пробелов и только латинские буквы/цифры
+    const validateTrackNumber = (trackNumber) => {
+        // Проверка на пробелы
+        if (/\s/.test(trackNumber)) {
+            return { valid: false, error: "Трек номер не должен содержать пробелы" };
+        }
+        
+        // Проверка на кирилицу (кириллические символы)
+        if (/[а-яёА-ЯЁ]/.test(trackNumber)) {
+            return { valid: false, error: "Трек номер должен содержать только латинские буквы и цифры" };
+        }
+        
+        return { valid: true, error: "" };
+    };
+
+    const handleTrackCodeChange = (event) => {
+        const value = event.target.value;
+        setNewParcel({ ...newParcel, code: value });
+        
+        // Проверяем валидность при вводе
+        if (value) {
+            const validation = validateTrackNumber(value);
+            setTrackError(validation.error);
+        } else {
+            setTrackError("");
+        }
+    };
+
+    const handleModalOpen = () => {
+        setIsOpen(true);
+        setTrackError("");
+    };
+
+    const handleModalClose = () => {
+        setIsOpen(false);
+        setNewParcel({ code: "", name: "" });
+        setTrackError("");
+    };
+
     const handleSave = async () => {
         if (!newParcel.code || !newParcel.name) return showToast('Заполните все поля', 'error');
+
+        // Проверяем валидность трек номера
+        const validation = validateTrackNumber(newParcel.code);
+        if (!validation.valid) {
+            setTrackError(validation.error);
+            return;
+        }
 
         try {
             if (!userId) {
@@ -40,6 +87,7 @@ const Parcels = () => {
 
             setNewParcel({ code: "", name: "" });
             setIsOpen(false);
+            setTrackError("");
             showToast('Закладка добавлена', 'success');
         } catch (error) {
             console.error('Ошибка при добавлении посылки:', error);
@@ -54,7 +102,7 @@ const Parcels = () => {
                 <h1 className='text-header'>Мои посылки</h1>
             </header>   
 
-            <button className="fab-add-parcel" onClick={() => setIsOpen(true)}>
+            <button className="fab-add-parcel" onClick={handleModalOpen}>
             +
             </button>
 
@@ -73,12 +121,15 @@ const Parcels = () => {
                 <h2 className="modal-title">Добавить посылку</h2>
 
                 <div className="modal-fields">
-                    <input
-                    type="text"
-                    placeholder="Введите трек номер"
-                    value={newParcel.code}
-                    onChange={(e) => setNewParcel({ ...newParcel, code: e.target.value })}
-                    />
+                    <div>
+                        <input
+                        type="text"
+                        placeholder="Введите трек номер"
+                        value={newParcel.code}
+                        onChange={handleTrackCodeChange}
+                        />
+                        {trackError && <p style={{ color: 'red', fontSize: '12px', marginTop: '5px' }}>{trackError}</p>}
+                    </div>
                     <input
                     type="text"
                     placeholder="Описание (например: Куртка Zara)"
@@ -88,7 +139,7 @@ const Parcels = () => {
                 </div>
 
                 <div className="modal-actions">
-                    <button className="btn-cancel" onClick={() => setIsOpen(false)}>
+                    <button className="btn-cancel" onClick={handleModalClose}>
                     Отмена
                     </button>
                     <button className="btn-save" onClick={handleSave}>

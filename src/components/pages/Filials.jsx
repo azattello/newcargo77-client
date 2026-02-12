@@ -33,12 +33,8 @@ export default function Filials() {
             {filials.map((f, idx) => (
               <div key={idx} className="filial-el" style={{ padding: 12 }}>
                 <div>
-                  <h4 style={{ margin: 0 }}>{f.filial.filialText}</h4>
+                  <h4 style={{ margin: 0 }}>{f.filial.filialName ? f.filial.filialName : f.filial.filialText}</h4>
                   <div style={{ color: '#444' }}>{f.filial.filialAddress}</div>
-                </div>
-                <div style={{ textAlign: 'right' }}>
-                  <div><strong>Владелец:</strong></div>
-                  <div>{f.filial.userPhone}</div>
                 </div>
               </div>
             ))}

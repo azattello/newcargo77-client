@@ -5,6 +5,7 @@ import search from "../../assets/img/search.png"
 import axios from 'axios';
 import config from '../../config';
 import NewTrackChange from './NewTrackChange';
+import { useSelector } from 'react-redux';
 
 const formatDate = (dateString) => {
     const date = new Date(dateString);
@@ -21,6 +22,9 @@ const TrackList = () => {
     const [perPage, setPerPage] = useState(100);
     const [searchTerm, setSearchTerm] = useState('');
     const [totalUsers, setTotalUsers] = useState(0);
+
+    // Получаем роль текущего пользователя
+    const role = useSelector(state => state.user.currentUser.role);
 
     // Фильтры по статусу, филиалам и пользователям
     const [statuses, setStatuses] = useState([]);
@@ -418,7 +422,7 @@ const TrackList = () => {
                                     <th>Пользователь</th>
                                     <th>Трек-код</th>
                                     <th>Дата создания</th>
-                                    <th>Описание</th>
+                                    {role !== 'filial' && <th>Описание</th>}
                                     <th>Действие</th>
                                 </tr>
                             </thead>
@@ -432,7 +436,7 @@ const TrackList = () => {
                                         </td>
                                         <td>{bookmark.trackNumber}</td>
                                         <td>{formatDate(bookmark.createdAt)}</td>
-                                        <td>{bookmark.description}</td>
+                                        {role !== 'filial' && <td>{bookmark.description}</td>}
                                         <td>
                                             <button className='change-track-button' onClick={() => handleAddBookmark(bookmark.trackNumber)}>
                                                 Добавить

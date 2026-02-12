@@ -21,7 +21,7 @@ const Registration = () => {
     const [referrerId, setReferrerId] = useState(null); // Добавляем состояние для реферала
     const [isChecked, setIsChecked] = useState(false);
     const [contractFilePath, setContractFilePath] = useState(""); // Состояние для пути к файлу
-
+    const [phoneError, setPhoneError] = useState(""); // Состояние для ошибки телефона
 
     const navigate  = useNavigate();
     const dispatch = useDispatch();
@@ -53,7 +53,35 @@ const Registration = () => {
         fetchFilials();
     }, [location]);
 
+    // Валидация номера телефона
+    const validatePhone = (phoneNumber) => {
+        // Формат: 8XXXXXXXXXX (11 цифр, начинается с 8)
+        const phoneRegex = /^8\d{10}$/;
+        return phoneRegex.test(phoneNumber);
+    };
+
+    const handlePhoneChange = (event) => {
+        const value = event.target.value;
+        setPhone(value);
+        
+        // Очищаем ошибку при вводе
+        if (phoneError) {
+            setPhoneError("");
+        }
+    };
+
     const handleRegistration = async () => {
+        // Проверяем валидность номера телефона
+        if (!phone) {
+            setPhoneError("Номер телефона обязателен");
+            return;
+        }
+
+        if (!validatePhone(phone)) {
+            setPhoneError("Номер телефона должен быть в формате: 8XXXXXXXXXX (11 цифр)");
+            return;
+        }
+
         const registrationSuccess = await dispatch(registration(name, surname, phone, password, referrerId, selectedFilial, isChecked ));
         if (registrationSuccess) {
             // Инициализируем push-уведомления после успешной регистрации
@@ -79,14 +107,15 @@ const Registration = () => {
                 <input value={surname} onChange={(event) => setSurname(event.target.value)} type="text" className="input" placeholder="Фамилия"/>
             </div>
             <div className="input__div"><img src={phonePNG} alt="Phone" className="phonePNG"/>
-                <input value={phone} onChange={(event) => setPhone(event.target.value)} type="number" className="input" placeholder="8XXXXXXXXXX"/>
+                <input value={phone} onChange={handlePhoneChange} type="text" className="input" placeholder="8XXXXXXXXXX"/>
+                {phoneError && <p style={{ color: 'red', fontSize: '12px', marginTop: '5px' }}>{phoneError}</p>}
             </div>
             <div className="input__div">
                 <select value={selectedFilial} onChange={(e) => setSelectedFilial(e.target.value)} className="input">
                     <option value="">Выберите филиал</option>
                     {filials.map(filial => (
                         <option key={filial.filial._id} value={filial.filial.filialText}>
-                            {filial.filial.filialText} {/* Теперь сохраняем не ID, а название */}
+                            {filial.filial.filialName ? filial.filial.filialName : filial.filial.filialText}
                         </option>
                     ))}
                 </select>

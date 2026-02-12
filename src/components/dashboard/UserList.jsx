@@ -3,7 +3,7 @@ import './css/admin.css';
 import search from "../../assets/img/search.png";
 import axios from 'axios';
 import config from "../../config";
-import { getFilials, getFilialByUserPhone  } from "../../action/filial";
+import { getFilials } from "../../action/filial";
 import { useSelector } from 'react-redux';
 import QRScanner from "./QRScanner";
 import UserCard from './UserCard';
@@ -35,8 +35,6 @@ const UserList = () => {
   const [filials, setFilials] = useState([]); // Список филиалов
   const [sortByFilial, setSortByFilial] = useState(''); // Новый фильтр по филиалу
   
-  const [selectedFilial, setSelectedFilial] = useState(''); // Новый фильтр по филиалу
-  
   const [totalUsers, setTotalUsers] = useState(0);
   
   const [sortByRole, setSortByRole] = useState('');
@@ -52,6 +50,7 @@ const UserList = () => {
   const [showResetModal, setShowResetModal] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState(null);
   const [newPassword, setNewPassword] = useState('');
+  const [selectedFilialForUser, setSelectedFilialForUser] = useState('');
   const [modalError, setModalError] = useState('');
   const [modalSuccess, setModalSuccess] = useState('');
 
@@ -73,7 +72,6 @@ const UserList = () => {
   const [showConfirmDelete, setShowConfirmDelete] = useState(false);
 
   const role = useSelector(state => state.user.currentUser.role);
-  const userPhone = useSelector(state => state.user.currentUser.phone);
   
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [scannedId, setScannedId] = useState("");
@@ -124,22 +122,7 @@ const UserList = () => {
         }
       })();
     }
-
-    const fetchFilialData = async () => {
-      try {
-        const data = await getFilialByUserPhone(userPhone);
-        console.log(data.filialText); // Исправлено здесь
-        setSortByFilial(data.filialText)
-
-      } catch (error) {
-        console.error('Ошибка при загрузке данных о филиале:', error);
-      }
-    };
-  
-    if (role === "filial") {
-      fetchFilialData();
-    }
-  }, [userPhone,role]);
+  }, []);
 
   // Открыть детальный профиль пользователя (админский view)
   const openUserDetails = async (userId, opts = {}) => {
@@ -213,16 +196,23 @@ const UserList = () => {
   useEffect(() => {
     const fetchUsers = async () => {
       try {
-        const response = await axios.get(`${config.apiUrl}/api/user/users`, {
-          params: {
-            page: currentPage,
-            limit: perPage,
-            search: searchTerm,
-            sortByDate: sortByDate,
-            sortByActivity: sortByActivity,
-            filterByRole : sortByRole,
-            filterByFilial: sortByFilial, // Фильтрация по филиалу
-          }
+        const params = {
+          page: currentPage,
+          limit: perPage,
+          search: searchTerm,
+          sortByDate: sortByDate,
+          sortByActivity: sortByActivity,
+          filterByRole: sortByRole,
+        };
+
+        // Только админ может использовать фильтр по филиалу
+        if (role === 'admin') {
+          params.filterByFilial = sortByFilial;
+        }
+
+        const response = await axios.get(`${config.apiUrl}/api/user/users`, { 
+          params,
+          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
         });
 
         setUsers(response.data.users);
@@ -233,7 +223,7 @@ const UserList = () => {
     };
 
     fetchUsers();
-  }, [currentPage, perPage, sortByDate, searchTerm, sortByActivity, sortByRole, sortByFilial]);
+  }, [currentPage, perPage, sortByDate, searchTerm, sortByActivity, sortByRole, sortByFilial, role]);
 
   const handleSortByFilial = (filial) => {
     setSortByFilial(filial);
@@ -340,7 +330,7 @@ const UserList = () => {
     try {
       await axios.put(`${config.apiUrl}/api/user/update/${selectedUserId}`, {
         newPassword,
-        filial: selectedFilial,
+        filial: selectedFilialForUser,
       });
 
       setModalSuccess("Данные успешно обновлены");
@@ -745,8 +735,8 @@ const cancelEdit = () => {
             <label className="block mb-2">Выберите филиал:</label>
             <select
               className="w-full p-2 border rounded mb-4"
-              value={selectedFilial}
-              onChange={(e) => setSelectedFilial(e.target.value)}
+              value={selectedFilialForUser}
+              onChange={(e) => setSelectedFilialForUser(e.target.value)}
             >
               <option value="">Не выбрано</option> {/* Новый вариант по умолчанию */}
               {filials.map((filial) => (
