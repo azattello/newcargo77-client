@@ -23,8 +23,8 @@ export default function MainBookmarks({ initialTab = null }) {
   const HISTORY_LIMIT = 5; // показываем последние 5 записей по умолчанию
 
   const [statuses, setStatuses] = useState([]);
-
-
+  const [searchQuery, setSearchQuery] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
 
   const [isCreateTrackOpen, setCreateTrackOpen] = useState(false);
   const [createTrackNumber, setCreateTrackNumber] = useState('');
@@ -82,11 +82,19 @@ export default function MainBookmarks({ initialTab = null }) {
     }
   }, []);
 
-  const fetchBookmarks = useCallback(async (pageNum = 1) => {
+  const fetchBookmarks = useCallback(async (pageNum = 1, statusFilter = null, query = '') => {
     setLoading(true);
     try {
+      const params = { page: pageNum, limit: PAGE_LIMIT, historyLimit: HISTORY_LIMIT };
+      if (statusFilter && statusFilter !== 'Все' && statusFilter !== 'Архив') {
+        params.status = statusFilter;
+      }
+      if (query && query.trim()) {
+        params.search = query.trim();
+      }
+
       const response = await axios.get(`${config.apiUrl}/api/bookmark/${userId}/getBookmarks`, {
-        params: { page: pageNum, limit: PAGE_LIMIT, historyLimit: HISTORY_LIMIT }
+        params
       });
 
       // API возвращает { notFoundBookmarks, updatedBookmarks, totalPages, totalBookmarks, statusCounts }
@@ -113,17 +121,22 @@ export default function MainBookmarks({ initialTab = null }) {
     }
   }, [userId]);
 
+  const handleSearch = () => {
+    setPage(1);
+    setAppliedSearch(searchQuery);
+  };
+
   // эффект — загрузка закладок и статусов, подписка на обновления
   useEffect(() => {
     if (!userId) return;
-    fetchBookmarks(page);
+    const statusFilter = active !== 'Архив' ? active : null;
+    fetchBookmarks(page, statusFilter, appliedSearch);
     fetchStatuses();
     fetchArchiveCount();
-
-    const onUpdated = () => { setActive(ADDED_LABEL); fetchBookmarks(1); setPage(1); };
+    const onUpdated = () => { setActive(ADDED_LABEL); setPage(1); };
     window.addEventListener('bookmarksUpdated', onUpdated);
     return () => window.removeEventListener('bookmarksUpdated', onUpdated);
-  }, [userId, page, fetchBookmarks, fetchStatuses, fetchArchiveCount]);
+  }, [userId, page, active, appliedSearch, fetchBookmarks, fetchStatuses, fetchArchiveCount]);
 
   const deleteBookmark = async (trackNumber) => {
     const confirmDelete = await openConfirm('Удалить закладку?');
@@ -318,11 +331,22 @@ export default function MainBookmarks({ initialTab = null }) {
   return (
     <div>
       {/* табы */}
+      <div className="search-area">
+        <input
+          className="search-input"
+          type="text"
+          placeholder="Поиск по треку или описанию"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+        />
+        <button className="search-button" onClick={handleSearch}>Найти</button>
+      </div>
       <div className="tabs">
         {statusTabs.map((s, i) => (
           <button
             key={i}
-            onClick={() => setActive(s)}
+            onClick={() => { setActive(s); setPage(1); }}
             className={`tab ${active === s ? 'active' : ''} ${s === 'Архив' ? 'archive-tab' : ''}`}
           >
             {s === 'Архив' ? '📦' : ''} {s} <span className="count">{s === 'Все' ? (statusCounts.total || 0) : (statusCounts[s] || 0)}</span>
@@ -357,7 +381,8 @@ export default function MainBookmarks({ initialTab = null }) {
             {!loading && filtered.map((t, i) => {
               const isNotFound = !!t._isNotFound;
               const last = (!isNotFound && t.history && t.history.length) ? t.history[t.history.length - 1] : null;
-              const currentStatus = isNotFound ? ADDED_LABEL : resolveStatusText(last && last.status);
+              // Если видимой истории нет (всё отфильтровано как будущее), используем currentStatus, возвращённый сервером
+              const currentStatus = isNotFound ? ADDED_LABEL : (last ? resolveStatusText(last && last.status) : resolveStatusText(t.currentStatus));
               const updatedAt = isNotFound ? formatDate(t.createdAt) : (last ? formatDate(last.date) : formatDate(t.createdAt));
               const title = t.description || '';
               const code = t.trackNumber || (t.trackDetails && t.trackDetails.track);

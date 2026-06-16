@@ -27,6 +27,8 @@ const Notification = () => {
       );
       setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
       setUnreadCount(0);
+      // Отправляем сигнал об обновлении счетчика Tab компоненту
+      window.dispatchEvent(new CustomEvent('unreadCountUpdated', { detail: 0 }));
     } catch (error) {
       console.error('Ошибка при отметке всех как прочитанные:', error);
     }

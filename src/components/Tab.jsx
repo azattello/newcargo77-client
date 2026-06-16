@@ -45,8 +45,26 @@ const Tab = () => {
         fetchUnreadCount();
         // Обновляем счетчик каждые 30 секунд
         const interval = setInterval(fetchUnreadCount, 30000);
-        return () => clearInterval(interval);
+        
+        // Слушаем событие обновления счетчика из Notification компонента
+        const handleUnreadCountUpdate = (e) => {
+            setUnreadCount(e.detail);
+        };
+        window.addEventListener('unreadCountUpdated', handleUnreadCountUpdate);
+        
+        return () => {
+            clearInterval(interval);
+            window.removeEventListener('unreadCountUpdated', handleUnreadCountUpdate);
+        };
     }, [fetchUnreadCount]);
+
+    // Обновляем счетчик при переходе на страницу уведомлений
+    // Это нужно для того, чтобы счетчик обновился сразу после отметки как прочитанные
+    useEffect(() => {
+        if (location.pathname === '/notification') {
+            fetchUnreadCount();
+        }
+    }, [location.pathname, fetchUnreadCount]);
 
     return (
       
